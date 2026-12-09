@@ -312,9 +312,14 @@ class PdfToDocsActivity : AppCompatActivity() {
                 loadRecentDocs()
                 resetConverterState()
             }.onFailure { e ->
-                Toast.makeText(this@PdfToDocsActivity, "Failed: ${e.message}", Toast.LENGTH_LONG).show()
-                binding.btnConvert.isEnabled = true
-                binding.tvSelectedPdf.visibility = View.VISIBLE
+                if (outFile.exists()) outFile.delete()
+                val msg = if (e is SecurityException) {
+                    "This PDF is password-protected and cannot be converted"
+                } else {
+                    "Failed: ${e.message ?: "Invalid or corrupted PDF"}"
+                }
+                Toast.makeText(this@PdfToDocsActivity, msg, Toast.LENGTH_LONG).show()
+                resetConverterState()
             }
         }
     }
@@ -391,6 +396,7 @@ class PdfToDocsActivity : AppCompatActivity() {
 
     private fun sanitizeFileName(name: String): String {
         return name.replace(Regex("[^a-zA-Z0-9_\\- ]"), "_").trim()
+            .ifBlank { "converted_${System.currentTimeMillis()}" }
     }
 
     private fun convertPdfToDocxUsingOcr(pdfUri: Uri, outUri: Uri) {
@@ -570,7 +576,12 @@ class PdfToDocsActivity : AppCompatActivity() {
                 Toast.makeText(this@PdfToDocsActivity, "DOCX saved ", Toast.LENGTH_SHORT).show()
                 loadRecentDocs()
             }.onFailure { e ->
-                Toast.makeText(this@PdfToDocsActivity, "Failed: ${e.message}", Toast.LENGTH_LONG).show()
+                val msg = if (e is SecurityException) {
+                    "This PDF is password-protected and cannot be converted"
+                } else {
+                    "Failed: ${e.message ?: "Invalid or corrupted PDF"}"
+                }
+                Toast.makeText(this@PdfToDocsActivity, msg, Toast.LENGTH_LONG).show()
             }
         }
     }

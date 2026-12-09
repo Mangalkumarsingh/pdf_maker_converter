@@ -187,6 +187,7 @@ class DocsToPdfActivity : AppCompatActivity() {
 
     private fun sanitizeFileName(name: String): String =
         name.replace(Regex("[^a-zA-Z0-9_\\- ]"), "_").trim()
+            .ifBlank { "converted_${System.currentTimeMillis()}" }
 
     private fun renderDocxToPdf(
         context: android.content.Context,
@@ -366,7 +367,8 @@ class DocsToPdfActivity : AppCompatActivity() {
                 loadRecentPdfs()
                 resetConverterState()
             }.onFailure { e ->
-                Toast.makeText(this@DocsToPdfActivity, "Failed: ${e.message}", Toast.LENGTH_LONG).show()
+                if (outFile.exists()) outFile.delete()
+                Toast.makeText(this@DocsToPdfActivity, "Failed: ${e.message ?: "Invalid or unsupported document"}", Toast.LENGTH_LONG).show()
                 binding.btnConvert.isEnabled = true
                 binding.tvSelectedPdf.visibility = View.VISIBLE
             }

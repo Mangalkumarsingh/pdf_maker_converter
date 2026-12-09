@@ -28,7 +28,7 @@
         android:layout_height="400dp"
         android:layout_marginBottom="216dp"
 
-        android:src="@drawable/splash_screen_image"
+        android:src="@drawable/splash_screen_image2"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.0"

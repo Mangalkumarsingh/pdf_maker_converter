@@ -18,13 +18,21 @@ object CommonUtil {
     }
 
     fun sharePdf(context: Context, packageName: String, file: File) {
-        val uri = FileProvider.getUriForFile(context, "${packageName}.fileprovider", file)
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/pdf"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (!file.exists() || file.length() == 0L) {
+            Toast.makeText(context, "File is missing or empty", Toast.LENGTH_SHORT).show()
+            return
         }
-        context.startActivity(Intent.createChooser(intent, "Share PDF"))
+        try {
+            val uri = FileProvider.getUriForFile(context, "${packageName}.fileprovider", file)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(intent, "Share PDF"))
+        } catch (e: Exception) {
+            Toast.makeText(context, "Unable to share file: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
     }
 
     fun deletePdf(context: Context, file: File): Boolean {
@@ -55,12 +63,26 @@ object CommonUtil {
                 return false
             }
 
-            resolver.openOutputStream(uri)?.use { out ->
-                file.inputStream().use { input -> input.copyTo(out) }
+            return try {
+                val outStream = resolver.openOutputStream(uri)
+                if (outStream == null) {
+                    resolver.delete(uri, null, null)
+                    Toast.makeText(context, "Download failed", Toast.LENGTH_SHORT).show()
+                    false
+                } else {
+                    outStream.use { out ->
+                        file.inputStream().use { input -> input.copyTo(out) }
+                    }
+                    Toast.makeText(context, "Saved to Downloads/PDFMaker", Toast.LENGTH_SHORT).show()
+                    true
+                }
+            } catch (e: Exception) {
+                try {
+                    resolver.delete(uri, null, null)
+                } catch (_: Exception) {}
+                Toast.makeText(context, "Download failed: ${e.message ?: "Storage error"}", Toast.LENGTH_SHORT).show()
+                false
             }
-
-            Toast.makeText(context, "Saved to Downloads/PDFMaker", Toast.LENGTH_SHORT).show()
-            return true
         }
         return false // for pre-Q, we handle it via ActivityResultContracts
     }
@@ -135,6 +157,6 @@ object CommonUtil {
                 }
             } catch (_: Exception) {}
         }
-        return if (size > 0L) size else 512L * 1024L
+        return if (size > 0L) size else 0L
     }
 }
